@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Straßenbahn-Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background-color: #f5f5f5;
+    }
+
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-top: 0;
+      text-align: center;
+    }
+
+    /* STARTSCREEN */
+    #start-screen {
+      position: relative;
+      width: 100%;
+      height: 85vh;
+      background-image: url('start.jpg');
+      background-size: cover;
+      background-position: center;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    #start-screen::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 35%;
+      background: linear-gradient(transparent, rgba(0,0,0,0.6));
+    }
+
+    #start-button {
+      padding: 12px 20px;
+      font-size: 1.2rem;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+      font-weight: bold;
+      z-index: 10;
+    }
+
+    #start-button:active {
+      transform: scale(0.96);
+    }
+
+    #start-disclaimer {
+      position: absolute;
+      bottom: 12px;
+      width: 90%;
+      font-size: 0.75rem;
+      color: white;
+      text-align: center;
+      text-shadow: 0px 0px 4px black;
+      z-index: 10;
+    }
+
+    /* KATEGORIEAUSWAHL */
+    #mode-select {
+      text-align: center;
+      margin-top: 16px;
+      display: none;
+    }
+
+    .mode-button {
+      padding: 10px 16px;
+      margin: 8px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #eee;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .mode-button:active {
+      transform: scale(0.98);
+    }
+
+    /* QUIZBEREICH */
+
+    #question-counter {
+      text-align: center;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    #score {
+      text-align: center;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      color: #333;
+    }
+
+    #category-label {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      color: #777;
+    }
+
+    #signal-image {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #fafafa;
+    }
+
+    #answers {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .answer-button {
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #eee;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+      display: block;
+    }
+
+    .answer-button:active {
+      transform: scale(0.99);
+    }
+
+    .answer-correct {
+      background: #c8f7c5;
+      border-color: #2ecc71;
+    }
+
+    .answer-wrong {
+      background: #f9c0c0;
+      border-color: #e74c3c;
+    }
+
+    .answer-disabled {
+      cursor: default;
+      opacity: 0.8;
+    }
+
+    #info-text {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      text-align: center;
+      color: #666;
+      min-height: 1.2em;
+    }
+
+    #back-button {
+      margin-top: 16px;
+      display: inline-block;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #f0f0f0;
+      cursor: pointer;
+    }
+
+    #quiz-area {
+      display: none;
+    }
+
+    /* Eingabefeld für Haltestellen */
+    #stop-input {
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    #stop-check-button {
+      padding: 10px 12px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #eee;
+      cursor: pointer;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    #stop-check-button:active {
+      transform: scale(0.99);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <h1>Straßenbahn-Trainer</h1>
+
+    <!-- STARTSCREEN -->
+    <div id="start-screen">
+      <button id="start-button">Start</button>
+
+      <div id="start-disclaimer">
+        <strong>Straßenbahnfahrer Lerntrainer </strong><br>
+        Dieses Projekt ist eine private, inoffizielle Lernhilfe erstellt von Linus Schütte.<br>
+        Alle Fotos und Grafiken wurden selbst erstellt. Maßgeblich sind stets die offiziellen Unterlagen.
+      </div>
+    </div>
+
+    <!-- Kategorieauswahl -->
+    <div id="mode-select">
+      <p>Was möchtest du lernen?</p>
+      <button class="mode-button" id="btn-signale">Signale</button>
+      <button class="mode-button" id="btn-haltestellen">Haltestellen</button>
+    </div>
+
+    <!-- Quiz-Bereich -->
+    <div id="quiz-area">
+      <div id="category-label"></div>
+      <div id="question-counter"></div>
+      <div id="score"></div>
+
+      <img id="signal-image" src="" alt="Fragebild" />
+
+      <div id="answers"></div>
+
+      <div id="info-text"></div>
+
+      <button id="back-button">Zurück zur Auswahl</button>
+    </div>
+  </div>
+
+  <script>
+    /***************
+     * DATENBEREICH *
+     ***************/
+
+    // Signale: Multiple Choice, Bilder im Ordner "Signale"
+    var signalQuestions = [
+      {
+        image: "Signale/signal_halt.jpg",
+        answers: [
+          "Halt für Straßenbahnen",
+          "Fahrt mit Schrittgeschwindigkeit",
+          "Freie Fahrt"
+        ],
+        correctIndex: 0
+      },
+      {
+        image: "Signale/signal_fahrt.jpg",
+        answers: [
+          "Fahrt mit Vorsicht",
+          "Freie Fahrt",
+          "Halt erwarten"
+        ],
+        correctIndex: 1
+      },
+      {
+        image: "Signale/ende_geschwindigkeitsbeschraenkung.jpg",
+        answers: [
+          "Elektronische Schutzstrecke",
+          "Ende der Geschwindigkeitsbeschränkung",
+          "Leitstelle kontaktieren"
+        ],
+        correctIndex: 1
+      }
+      // weitere Signal-Fragen hier
+    ];
+
+    // Haltestellen: Freitext, Bilder im Ordner "Haltestelle"
+    // Hinweis: Passe ggf. Dateinamen in image: "Haltestelle/DEIN_DATEINAME.jpg" an.
+    var stopQuestions = [
+      {
+        image: "Haltestelle/Rathaus_Essen.jpg",
+        displayName: "Rathaus Essen",
+        solutions: [
+          "rathaus essen"
+        ]
+      },
+      {
+        image: "Haltestelle/Gelsenkirchen_Buerer_Strasse.jpg", // Dateiname ggf. anpassen!
+        displayName: "Gelsenkirchen Buerer Straße",
+        solutions: [
+          "gelsenkirchen buerer strasse",
+          "gelsenkirchen buerer straße",
+          "ge buerer strasse",
+          "ge buerer straße",
+          "buerer strasse",
+          "buerer straße"
+        ]
+      },
+      {
+        image: "Haltestelle/krankenhaus_stoppenberg.jpg",
+        displayName: "Krankenhaus Stoppenberg",
+        solutions: [
+          "krankenhaus stoppenberg"
+        ]
+      },
+      {
+        image: "Haltestelle/zweigertstrasse.jpg",
+        displayName: "Zweigertstraße",
+        solutions: [
+          "zweigertstrasse",
+          "zweigertstraße"
+        ]
+      }
+    ];
+
+    /**********************
+     * ZUSTAND & VARIABLEN *
+     **********************/
+    var activeCategory = "";
+    var activeQuestions = [];
+    var order = [];
+    var currentQuestionIndex = 0;
+    var questionAnswered = false;
+    var scoreCorrect = 0;
+    var scoreTotal = 0;
+
+    /***************
+     * DOM-ELEMENTE *
+     ***************/
+    var startScreenEl = document.getElementById("start-screen");
+    var startButtonEl = document.getElementById("start-button");
+
+    var modeSelectEl = document.getElementById("mode-select");
+    var quizAreaEl = document.getElementById("quiz-area");
+
+    var btnSignale = document.getElementById("btn-signale");
+    var btnHaltestellen = document.getElementById("btn-haltestellen");
+    var backButton = document.getElementById("back-button");
+
+    var categoryLabelEl = document.getElementById("category-label");
+    var questionCounterEl = document.getElementById("question-counter");
+    var scoreEl = document.getElementById("score");
+    var signalImageEl = document.getElementById("signal-image");
+    var answersEl = document.getElementById("answers");
+    var infoTextEl = document.getElementById("info-text");
+
+    /********************
+     * HILFSFUNKTIONEN  *
+     ********************/
+
+    function shuffle(array) {
+      for (var i = array.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var temp = array[i];
+        array[i] = array[j];
+        array[j] = temp;
+      }
+    }
+
+    function updateScoreDisplay() {
+      if (scoreTotal === 0) {
+        scoreEl.textContent = "Punktestand: 0 von 0 (0%)";
+        return;
+      }
+      var percent = Math.round((scoreCorrect / scoreTotal) * 100);
+      scoreEl.textContent =
+        "Punktestand: " +
+        scoreCorrect +
+        " von " +
+        scoreTotal +
+        " (" +
+        percent +
+        "%)";
+    }
+
+    function buildOrder() {
+      order = [];
+      for (var i = 0; i < activeQuestions.length; i++) {
+        order.push(i);
+      }
+      shuffle(order);
+      currentQuestionIndex = 0;
+    }
+
+    // Normalisierung für Freitext-Haltestellen
+    function normalizeInput(str) {
+      var s = str.toLowerCase();
+      s = s.replace(/ä/g, "ae")
+           .replace(/ö/g, "oe")
+           .replace(/ü/g, "ue")
+           .replace(/ß/g, "ss");
+      s = s.replace(/\s+/g, " ").trim();
+      return s;
+    }
+
+    function normalizeNoSpaces(str) {
+      return normalizeInput(str).replace(/\s+/g, "");
+    }
+
+    /********************
+     * QUIZ-FUNKTIONEN  *
+     ********************/
+
+    function showQuestion() {
+      questionAnswered = false;
+
+      if (activeQuestions.length === 0) {
+        infoTextEl.textContent = "Keine Fragen in dieser Kategorie.";
+        answersEl.innerHTML = "";
+        signalImageEl.src = "";
+        questionCounterEl.textContent = "";
+        return;
+      }
+
+      if (currentQuestionIndex >= order.length) {
+        infoTextEl.textContent = "Runde beendet – neue Runde startet.";
+        buildOrder();
+      }
+
+      var questionIndex = order[currentQuestionIndex];
+      var q = activeQuestions[questionIndex];
+
+      questionCounterEl.textContent =
+        "Frage " + (currentQuestionIndex + 1) + " von " + activeQuestions.length;
+
+      signalImageEl.src = q.image;
+      answersEl.innerHTML = "";
+
+      if (activeCategory === "signale") {
+        // Multiple-Choice-Variante
+        infoTextEl.textContent = "Tippe auf eine Antwort.";
+
+        for (var i = 0; i < q.answers.length; i++) {
+          (function(index) {
+            var button = document.createElement("button");
+            button.textContent = q.answers[index];
+            button.className = "answer-button";
+
+            button.addEventListener("click", function() {
+              handleSignalAnswer(button, index);
+            });
+
+            answersEl.appendChild(button);
+          })(i);
+        }
+      } else if (activeCategory === "haltestellen") {
+        // Freitext-Variante
+        infoTextEl.textContent = "Gib den Namen der Haltestelle ein und tippe auf „Antwort prüfen“.";
+
+        var input = document.createElement("input");
+        input.type = "text";
+        input.id = "stop-input";
+        input.placeholder = "Haltestellenname eingeben";
+
+        var checkButton = document.createElement("button");
+        checkButton.id = "stop-check-button";
+        checkButton.textContent = "Antwort prüfen";
+
+        answersEl.appendChild(input);
+        answersEl.appendChild(checkButton);
+
+        checkButton.addEventListener("click", function() {
+          handleStopAnswer(input.value);
+        });
+
+        // Enter-Taste soll auch prüfen
+        input.addEventListener("keydown", function(e) {
+          if (e.key === "Enter" || e.keyCode === 13) {
+            handleStopAnswer(input.value);
+          }
+        });
+
+        // Cursor direkt ins Feld setzen (auf vielen Browsern)
+        setTimeout(function() {
+          input.focus();
+        }, 100);
+      }
+    }
+
+    function handleSignalAnswer(button, index) {
+      if (questionAnswered) return;
+      questionAnswered = true;
+
+      var questionIndex = order[currentQuestionIndex];
+      var q = activeQuestions[questionIndex];
+      var buttons = answersEl.getElementsByClassName("answer-button");
+
+      scoreTotal++;
+
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].classList.add("answer-disabled");
+      }
+
+      if (index === q.correctIndex) {
+        button.classList.add("answer-correct");
+        infoTextEl.textContent = "Richtig!";
+        scoreCorrect++;
+      } else {
+        button.classList.add("answer-wrong");
+        infoTextEl.textContent = "Falsch – richtige Antwort wird markiert.";
+        buttons[q.correctIndex].classList.add("answer-correct");
+      }
+
+      updateScoreDisplay();
+
+      setTimeout(function() {
+        currentQuestionIndex++;
+        showQuestion();
+      }, 1500);
+    }
+
+    function handleStopAnswer(userInput) {
+      if (questionAnswered) return;
+      questionAnswered = true;
+
+      var questionIndex = order[currentQuestionIndex];
+      var q = activeQuestions[questionIndex];
+
+      var normUser = normalizeInput(userInput);
+      var normUserNoSpace = normalizeNoSpaces(userInput);
+
+      var isCorrect = false;
+
+      for (var i = 0; i < q.solutions.length; i++) {
+        var sol = q.solutions[i];
+        var normSol = normalizeInput(sol);
+        var normSolNoSpace = normalizeNoSpaces(sol);
+
+        if (normUser === normSol || normUserNoSpace === normSolNoSpace) {
+          isCorrect = true;
+          break;
+        }
+      }
+
+      scoreTotal++;
+
+      if (isCorrect) {
+        scoreCorrect++;
+        infoTextEl.textContent = "Richtig! Haltestelle: " + q.displayName;
+      } else {
+        infoTextEl.textContent =
+          "Falsch. Richtige Lösung: " + q.displayName;
+      }
+
+      updateScoreDisplay();
+
+      setTimeout(function() {
+        currentQuestionIndex++;
+        showQuestion();
+      }, 2000);
+    }
+
+    function startCategory(category) {
+      activeCategory = category;
+
+      if (category === "signale") {
+        activeQuestions = signalQuestions;
+        categoryLabelEl.textContent = "Kategorie: Signale";
+      } else if (category === "haltestellen") {
+        activeQuestions = stopQuestions;
+        categoryLabelEl.textContent = "Kategorie: Haltestellen";
+      }
+
+      scoreCorrect = 0;
+      scoreTotal = 0;
+      updateScoreDisplay();
+
+      buildOrder();
+
+      modeSelectEl.style.display = "none";
+      quizAreaEl.style.display = "block";
+
+      showQuestion();
+    }
+
+    function backToModeSelect() {
+      quizAreaEl.style.display = "none";
+      modeSelectEl.style.display = "block";
+      activeCategory = "";
+      activeQuestions = [];
+      order = [];
+      signalImageEl.src = "";
+      answersEl.innerHTML = "";
+      questionCounterEl.textContent = "";
+      scoreEl.textContent = "";
+      infoTextEl.textContent = "";
+    }
+
+    /********************
+     * EVENT LISTENER    *
+     ********************/
+
+    startButtonEl.addEventListener("click", function() {
+      startScreenEl.style.display = "none";
+      modeSelectEl.style.display = "block";
+    });
+
+    btnSignale.addEventListener("click", function() {
+      startScreenEl.style.display = "none";
+      startCategory("signale");
+    });
+
+    btnHaltestellen.addEventListener("click", function() {
+      startScreenEl.style.display = "none";
+      startCategory("haltestellen");
+    });
+
+    backButton.addEventListener("click", function() {
+      backToModeSelect();
+    });
+  </script>
+</body>
+</html>
